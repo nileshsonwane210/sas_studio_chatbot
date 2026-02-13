@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sas.dataflow.representations.flows.OutputPortReferenceSpec" tests="1" skipped="0" failures="0" errors="0" timestamp="2020-08-14T17:09:33" hostname="MLc181" time="0.008">
+  <properties/>
+  <testcase name="Test equals" classname="com.sas.dataflow.representations.flows.OutputPortReferenceSpec" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

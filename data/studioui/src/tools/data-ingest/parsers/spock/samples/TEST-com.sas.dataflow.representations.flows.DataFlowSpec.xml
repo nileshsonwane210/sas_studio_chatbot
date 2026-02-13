@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sas.dataflow.representations.flows.DataFlowSpec" tests="2" skipped="0" failures="0" errors="0" timestamp="2020-08-14T17:09:33" hostname="MLc181" time="0.028">
+  <properties/>
+  <testcase name="validate serialization of extended properties" classname="com.sas.dataflow.representations.flows.DataFlowSpec" time="0.012"/>
+  <testcase name="validate deserialization of extended properties" classname="com.sas.dataflow.representations.flows.DataFlowSpec" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

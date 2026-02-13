@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sas.dataflow.representations.flows.ActionStatusSpec" tests="5" skipped="0" failures="0" errors="0" timestamp="2020-08-14T17:09:33" hostname="MLc181" time="0.022">
+  <properties/>
+  <testcase name="validate getters and setters" classname="com.sas.dataflow.representations.flows.ActionStatusSpec" time="0.001"/>
+  <testcase name="validate toString" classname="com.sas.dataflow.representations.flows.ActionStatusSpec" time="0.011"/>
+  <testcase name="validate toString nodes and results are null" classname="com.sas.dataflow.representations.flows.ActionStatusSpec" time="0.001"/>
+  <testcase name="validate serialization" classname="com.sas.dataflow.representations.flows.ActionStatusSpec" time="0.004"/>
+  <testcase name="validate deserialization" classname="com.sas.dataflow.representations.flows.ActionStatusSpec" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

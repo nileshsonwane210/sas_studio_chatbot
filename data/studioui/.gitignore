@@ -1,0 +1,41 @@
+# Blacklist files/folders in same directory as the .gitignore file
+/*
+
+# Whitelist our source files
+!/docker/
+!/gradle/
+!/src/
+!/saspackage/
+!/.gitignore
+!/.gitattributes
+!/build.gradle
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/README.md
+!/settings.gradle
+!/manifests/
+!/lib/
+
+# Blacklist things created by the build, tools or OS
+/execdir/**/*.*
+/bin/**/*.*
+/build/**/*.*
+/.git/**/*.*
+/.gradle/**/*.*
+/.settings/**/*.*
+/saspackage/build/**/*.*
+
+/testng.xml
+/test-output/
+
+
+# Some common file extensions we should ignore
+/src/**/*~
+/src/**/*.swp
+/src/**/*.bak
+/src/**/*.log
+__pycache__
+reports
+allure_results
+*.webm

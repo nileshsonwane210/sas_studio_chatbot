@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sas.dataflow.representations.flows.NodeSpec" tests="3" skipped="0" failures="0" errors="0" timestamp="2020-08-14T17:09:33" hostname="MLc181" time="0.007">
+  <properties/>
+  <testcase name="validate getters and setters" classname="com.sas.dataflow.representations.flows.NodeSpec" time="0.002"/>
+  <testcase name="validate serialization" classname="com.sas.dataflow.representations.flows.NodeSpec" time="0.003"/>
+  <testcase name="validate serialization_with_priority" classname="com.sas.dataflow.representations.flows.NodeSpec" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

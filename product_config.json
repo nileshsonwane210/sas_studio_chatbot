@@ -1,0 +1,16 @@
+{
+  "products": {
+    "SAS Studio": {
+      "prog_lang": "python",
+      "ui_auto_framework": "playwright",
+      "test_runner_framework": "pytest",
+      "product_key": "sas_studio"
+    },
+    "Web Report Studio": {
+      "prog_lang": "python",
+      "ui_auto_framework": "selenium",
+      "test_runner_framework": "pytest",
+      "product_key": "wrs"
+    }
+  }
+}

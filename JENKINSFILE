@@ -1,0 +1,102 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'PRODUCT_NAME', defaultValue: 'web_report_studio')
+        string(name: 'PRODUCT_KEY', defaultValue: 'wrs')
+        string(name: 'USER_DATA_PATH', defaultValue: 'C:\\product_data\\webreport')
+        string(name: 'CHATBOT_PORT', defaultValue: '9001')
+    }
+
+    stages {
+        stage("Clean Existing Chatbot (if any)") {
+            steps {
+                echo "Cleaning old chatbot directory if it exists..."
+
+                bat """
+                IF EXIST C:\\workspace\\${PRODUCT_KEY}_chatbot (
+                    echo Deleting existing chatbot directory...
+                    rmdir /S /Q C:\\workspace\\${PRODUCT_KEY}_chatbot
+            ) ELSE (
+                    echo No existing chatbot directory found.
+                )
+            """
+            }
+        }
+        stage("Prepare Python 3.11 Conda Env") {
+            steps {
+                bat """
+                set CONDA=C:\\ProgramData\\miniconda3\\Scripts\\conda.exe
+        
+                %CONDA% info --envs | findstr ragops_py311
+                IF ERRORLEVEL 1 (
+                    echo Creating conda environment ragops_py311...
+                    %CONDA% create -y -n ragops_py311 python=3.11
+                ) ELSE (
+                    echo Conda environment ragops_py311 already exists.
+                )
+                """
+            }
+        }
+        stage("Verify Python & NumPy") {
+            steps {
+                bat """
+                call C:\\ProgramData\\miniconda3\\Scripts\\activate.bat ragops_py311
+                python -c "import sys; print(sys.version)"
+                """
+            }
+        }
+        stage("Create New Chatbot Project") {
+            steps {
+                bat """
+                REM Activate conda env FIRST
+                call C:\\ProgramData\\miniconda3\\Scripts\\activate.bat ragops_py311
+        
+                REM Sanity check
+                python --version
+                where python
+                where pip
+        
+                REM Upgrade tooling inside env
+                python -m pip install --upgrade pip setuptools wheel
+        
+                REM Install ALL project dependencies into this env
+                python -m pip install --only-binary=numpy -r C:\\workspace\\${PRODUCT_KEY}_chatbot\\requirements.txt
+        
+                REM Now run your factory script
+                python create_new_chatbot.py ^
+                  --product-name "${PRODUCT_NAME}" ^
+                  --product-key "${PRODUCT_KEY}" ^
+                  --user-data "${USER_DATA_PATH}"
+                """
+            }
+        }
+        stage("Start Chatbot Server") {
+            steps {
+                bat """
+                echo Checking if port ${CHATBOT_PORT} is already in use...
+                for /f "tokens=5" %%a in ('netstat -aon ^| findstr :${CHATBOT_PORT}') do (
+                    echo Killing existing process on port ${CHATBOT_PORT}
+                    taskkill /PID %%a /F
+                )
+                echo Starting chatbot on port ${CHATBOT_PORT}
+        
+                REM Start uvicorn in background (detached)
+                start "wrs_chatbot" ^
+                C:\\ProgramData\\miniconda3\\envs\\ragops_py311\\python.exe ^
+                -m uvicorn api_chroma:app ^
+                --host 0.0.0.0 ^
+                --port ${CHATBOT_PORT}
+        
+                echo Chatbot started successfully.
+                echo Access URL: http://localhost:${CHATBOT_PORT}
+                """
+            }
+        }
+        stage("Deployment Ready") {
+            steps {
+                echo "Chatbot created successfully in C:\\workspace\\${PRODUCT_KEY}_chatbot"
+            }
+        }
+    }
+}

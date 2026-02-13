@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dataManagement_datexp_import" tests="1" errors="0" failures="0" skipped="0" time="177.610">
+<testcase classname="dataManagement_datexp_import" name="Scenario Import a table into a Caslib" time="177.298">
+</testcase>
+</testsuite>

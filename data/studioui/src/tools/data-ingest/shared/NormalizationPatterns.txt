@@ -1,0 +1,236 @@
+############################################################################
+#### including the RegEx Patterns needed to standardize the 
+#### messages in log files so that they can be consolidated and unimportant
+#### variant information removed. For example, the timestamp with in a log
+#### record does not make the log record different from the same message with
+#### a different time stamp. These regular expressions, 
+####    convert numbers to <NUMBER>
+####    convert hex     to <HEX>
+####    convert UUID    to <UUID>
+####    convert TIMES   to <HH:MM:SS.(SUB)>
+####    convert DATES   to <YYYY-MM-DD>
+####    etc
+####    this includes a lot of SAS specific entries
+####
+#### The order in this file is important. The most specific rules should be
+#### applied first and the more generic last. For example the general Number
+#### rule should be applied after the TIME rule, because changing any of the
+#### numbers in TIME will prevent the TIME rule from matching and will result
+#### in a loss of information.
+############################################################################
+
+############################################
+# From this point to the Time Rules are 
+# special patterns found in the test level
+# path data, that may be applicable to errors
+# and log entries
+############################################
+
+############################################
+# find and replace sas-*-*-* kubernetes patterns
+############################################
+s/^sas-([^-]+)-([^-]+-.+)$/sas-$1-K8s-K8s/ig
+
+############################################
+# These tags were large random HEX values
+############################################
+s/eTagNameStr = "([a-zA-Z0-9]+)"/eTagNameStr = "TAG"/g
+
+############################################
+# pattern before sas and pattern after sas
+############################################
+s/([A-Z0-9]+)sas/NUMsas/ig
+
+############################################
+# Note: this pattern may need extra \ for PERL
+############################################
+s/sas([\/_A-Z0-9]+)/sas_ID/ig
+#PERL s/sas([\\/_A-Z0-9]+)/sas_ID/ig
+
+############################################
+# hide expression string
+############################################
+s/<Nested:\{[^>]+\}>/<Nested:{EXPRESSION}>/g
+
+############################################
+# hide dota Num and Node values
+############################################
+s/dotap[\d]+/dotapNUM/g
+s/dota[^\.]+\./dotaNODE/g
+s/indicies=[^\.]+\./dotaNODE/g
+
+############################################
+# Variations on filter by and on
+############################################
+s/Filter on (\w+) with .*$/Filter on $1 with ARG/ig
+s/Filter by ([^-]+)- contains: .*$/Filter by $1- contains: ARG/ig
+s/Filter by ([^-]+)- eq: .*$/Filter by $1- eq: ARG/ig
+
+s/\[ETag:[^\]]+]/[ETag:TAG]/g
+
+s/Search invalid (\w+) (?:.*) from datasets/Search invalid $1 (ARG-PATH) from datasets/g
+
+s/property \[(CUI|tooLongName|localeValue)[^,]*, (.*)\]$/property \[$1 \[ARG\], $2\]/g
+s/property \[\[[^\]]+\], (.*)\]$/property \[\[ARG\], $1\]/g
+
+s/search=.*$/search=ARG/g
+
+s/longName.*, regular/longName, ARG regular/g
+
+s/CASLB.{3} COUNTRY/CASLBNUM COUNTRY/g
+
+s/handled[0-9]+,/handledNUM,/g
+
+s/column_[0-9]+,/column_NUM,/g
+
+s/count for sourceSystems - .*$/count for sourceSystems - ARG/g
+
+s/testAction\[NUM: .*\]$/testAction\[NUM: ARG\]/g
+
+s/test_tableName\[.*\]$/test_tableName\[ARG\]/g
+
+s/modified-Since:.*\],/modified-Since: DATE TIMESTAMP\]/g
+
+s/sas.([^.]*)\.(.*)\.docker$/sas.$1.TIMESTAMP-PLATFORM.docker/g
+
+###################################################
+# Unicode strings
+###################################################
+s/\"%u[A-Z0-9]+(\b|\"|\/)/UNICODE$1/ig
+#PERL s/\"%u[A-Z0-9]+(\b|\"|\\/)/UNICODE$1/ig
+
+###################################################
+# Time Rules
+###################################################
+
+############################################
+#Date and time together
+############################################
+s/20(1|2|3)\d(-|_)?\d{2}(-|_)?\d{2}((?:\s|T)\d{1,2}):\d{2}:\d{2}((,|\.)\d{1,9})?(?:Z| UTC| GMT| AM| PM)?/YYYY-MM-DD HR:MIN:SEC.(SUB)/ig
+
+############################################
+# Any time expressed as HH:MM:SS PM or AM or Z or UTC or GMT with optional fraction
+# Any time stamp expressed as HH:MM:SS.UUU or HH:MM:SS,UUU (with or without Z suffix)
+# 13:22:24,284Z
+# 13:22:24,284
+# 13:22:24.284Z
+# 13:22:24.284
+# 12:05:51 PM
+# 13:22:24.123Z
+# 13:22:24.123 UTC
+############################################
+s/((?:\b|T)\d{1,2}):\d{2}:\d{2}((,|\.)\d{1,9})?(?:Z| UTC| GMT| AM| PM)?/HR:MIN:SEC.(SUB)/ig
+
+############################################
+# Any date expressed as YYYY-MM-DD 
+# this is very general - perhaps too much so
+# 2013-09-17
+# 2013_09_17
+# 20130917
+#s/20(1|2|3)\d(-|_)?\d{2}(-|_)?\d{2}/YYYY-MM-DD/g
+#
+# this rules restricts it to only patterns with - or _ and not any 8 digit number beginning with 20[123]*
+# 2013-09-17
+# 2013_09_17
+############################################
+s/20(1|2|3)\d(-|_)\d{2}(-|_)\d{2}/YYYY-MM-DD/g
+
+###################################################
+# weekday and month variations
+###################################################
+# is supposed to handle all these variations of 
+# 3 character month or day or the full name version
+###################################################
+s/\b((Sun|Mon|Tue(?:s)?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?)(?:day)?)\b/WEEKDAY/g
+s/\b((Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))\b/MONTH/g
+
+###################################################
+# GUID/UUID Rule
+# flavors of GUID/UUID that I found
+# there are 5 flavors of UUIDs but the only diff is the
+# first character of the 3rd term, otherwise the same 
+# length and values in all other terms
+###################################################
+#UUID versions: v1, v2, v3, v4, v5 :
+#s/[0-9A-F]{8}-[0-9A-F]{4}-[1][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/UUID/ig
+#s/[0-9A-F]{8}-[0-9A-F]{4}-[2][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/UUID/ig
+#s/[0-9A-F]{8}-[0-9A-F]{4}-[3][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/UUID/ig
+#s/[0-9A-F]{8}-[0-9A-F]{4}-[4][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/UUID/ig
+#s/[0-9A-F]{8}-[0-9A-F]{4}-[5][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/UUID/ig
+###################################################
+s/[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}/UUID/ig
+
+###################################################
+# UUID (Hex value) without - separators
+###################################################
+s/[0-9A-F]{32}/CUID/ig
+
+###################################################
+# I found instances of this in authorization
+# basically it used non hex digits, ie [g-zG-Z]
+# in the string
+# Illegal Characters in UUID but follows the same format 
+# as UUIDs above, just uses the whole alphabet range
+###################################################
+s/[\w]{8}-[\w]{4}-[\w]{4}-[\w]{4}-[\w]{12}/XUID/ig
+
+###################################################
+# Special case for sas test USERIDs
+###################################################
+# test userid
+s/rdtest[0-9][0-9][0-9][0-9]/rdtest\{USERID\}/ig
+
+###################################################
+# General catch all rules beneath this point
+###################################################
+
+###################################################
+# Special case to prevent BEA{NUMBER} from being 
+# converted to HEX
+###################################################
+s/\<\<anonymous\>\> \<BEA(\d)-[^>]*\>/<<anonymous>> <BEA$1-NUM>/g
+
+
+###################################################
+# Any Pure integer number surrounded by boundary conditions
+###################################################
+s/(\b|-|_)\d+(\b|-|_)/$1NUM$2/g
+
+###################################################
+# gotta be careful with this one, some string patterns, 
+# even english words, such as 'dad' or 'bad' match this
+# Any Pure hexadecimal number surrounded by boundary conditions
+###################################################
+s/(\b|-|_|\"|'|\[)[0-9A-F]{3,}((?:-\w+)+)?(\b|-|_|\]|\"|')/HEX/ig
+
+###################################################
+# Any Pure integer after a character or - _ followed by a boundary condition
+###################################################
+s/(\w|-|_)\d+\b/$1NUM/g
+
+###################################################
+# Any Pure integer followed a character or - _ preceded by a boundary condition
+###################################################
+s/\b\d+(\w|-|_)/NUM$1/g
+
+###################################################
+# prefixed by _ or -
+###################################################
+s/[-_]\d+\b/_NUM/g
+###################################################
+# Any Pure integer number in any boundary condition
+###################################################
+s/\b\d+\b/NUM/g
+
+###################################################
+# watch to see if this captures \n
+# compress multiple white spaces into 1
+###################################################
+s/[\t ]+/ /g
+
+
+
+    
+
+
+    

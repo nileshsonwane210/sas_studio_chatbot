@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SAS Studio Chatbot</title>
+  <style>
+:root {
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --primary: #4f46e5;
+  --secondary: #64748b;
+  --user-bubble: #e0e7ff;
+  --assistant-bubble: #f8fafc;
+  --border: #e5e7eb;
+  --shadow: 0 8px 24px rgba(0,0,0,0.06);
+  --radius: 14px;
+  --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  font-family: var(--font);
+  color: #111827;
+}
+
+/* ---------- Header ---------- */
+header {
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  color: white;
+  padding: 18px 24px;
+  font-size: 20px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Layout ---------- */
+#layout {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1400px;
+  margin: auto;
+  height: calc(100vh - 70px);
+}
+
+/* ---------- Panels ---------- */
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#chat-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+#meta-panel {
+  font-size: 13px;
+}
+
+/* ---------- Chat Area ---------- */
+#chat {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  background: linear-gradient(#fafafa, #fdfdfd);
+}
+
+/* ---------- Messages ---------- */
+.msg {
+  max-width: 85%;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+
+.msg.user {
+  margin-left: auto;
+  background: var(--user-bubble);
+  border-bottom-right-radius: 4px;
+}
+
+.msg.assistant {
+  margin-right: auto;
+  background: var(--assistant-bubble);
+  border-bottom-left-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* ---------- Markdown ---------- */
+.msg h3 {
+  margin-top: 12px;
+  border-left: 4px solid var(--primary);
+  padding-left: 8px;
+}
+
+.msg pre {
+  background: #0f172a;
+  color: #e5e7eb;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.msg code {
+  font-family: Consolas, monospace;
+}
+
+/* ---------- Copy Button ---------- */
+.copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: none;
+  background: #334155;
+  color: white;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: #1e293b;
+}
+
+/* ---------- Input Bar ---------- */
+#controls {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  background: white;
+}
+
+#query {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+
+button {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--primary);
+  color: white;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #4338ca;
+}
+
+/* ---------- Session Controls ---------- */
+#session-controls {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  background: #f9fafb;
+}
+
+#session-controls button {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+#session-controls button:hover {
+  background: #d1d5db;
+}
+
+/* ---------- Sources ---------- */
+#meta-panel h3 {
+  padding: 12px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+#sources {
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.source-item {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+  background: #fafafa;
+}
+#query {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+  resize: none;
+  min-height: 44px;
+  max-height: 140px;
+  overflow-y: auto;
+  font-family: inherit;
+}
+.setup-panel {
+  border: 1px solid #ccc;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.active-model-bar {
+  background: #f3f3f3;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 8px;
+}
+</style>
+</head>
+<body>
+<header>SAS Studio - AI Assistant Chatbot</header>
+<div id="setupPanel" class="setup-panel">
+  <h3>Start New Chat Session</h3>
+
+  <label>Model:</label>
+  <select id="setupModel">
+    <option value="deepseek-r1:8b" selected>deepseek-r1:8b</option>
+    <option value="codellama:7b">codellama:7b</option>
+  </select>
+
+  <label>Temperature:</label>
+  <input id="setupTemperature" type="number" step="0.1" min="0" max="1" value="0.2"/>
+
+  <label>Max Tokens:</label>
+  <input id="setupMaxTokens" type="number" min="100" max="4000" value="1200"/>
+
+  <button id="startSessionBtn">Start Chat</button>
+</div>
+<div id="chatContainer" style="display:none;">
+  <div id="activeModelBar" class="active-model-bar">
+    <span id="modelInfo"></span>
+    <button id="changeModelBtn" style="float:right;">⚙ Change</button>
+  </div>
+  <div id="layout">
+    <div id="chat-panel" class="panel" data-testid="chat-panel">
+      <div id="chat" data-testid="chat-window"></div>
+
+      <div id="controls">
+        <textarea id="query"
+            data-testid="query-input"
+            rows="2"
+            placeholder="Ask about SAS Studio..."></textarea>
+        <button id="ask-btn" data-testid="send-btn">Send</button>
+      </div>
+
+      <div id="session-controls">
+        <button id="save-btn">Save</button>
+        <button id="load-btn">Load</button>
+        <button id="clear-btn">Clear</button>
+      </div>
+    </div>
+
+    <div id="meta-panel" class="panel" data-testid="source-panel">
+      <h3>Sources</h3>
+      <div id="sources"></div>
+    </div>
+  </div>
+</div>
+<!-- <script src="/frontend/main.js"></script> -->
+<script>// frontend/main.js
+
+// In-memory conversation for this browser tab
+// Each item: { role: "user" | "assistant", content: "..." }
+let conversation = [];
+let sessionConfig = null;
+
+document.getElementById("startSessionBtn").addEventListener("click", () => {
+  sessionConfig = {
+    model: document.getElementById("setupModel").value,
+    temperature: parseFloat(document.getElementById("setupTemperature").value),
+    max_tokens: parseInt(document.getElementById("setupMaxTokens").value)
+  };
+
+if (sessionConfig) {
+  const info = document.getElementById("modelInfo");
+  info.innerHTML = `
+    🟢 <b>Active Model:</b> ${sessionConfig.model}
+    | <b>Temperature:</b> ${sessionConfig.temperature}
+    | <b>Max Tokens:</b> ${sessionConfig.max_tokens}`;
+}
+  // hide setup
+  document.getElementById("setupPanel").style.display = "none";
+
+  // show chat
+  document.getElementById("chatContainer").style.display = "block";
+});
+
+function addCopyButtons(container) {
+  const blocks = container.querySelectorAll("pre");
+
+  blocks.forEach((block) => {
+
+    // Prevent duplicate buttons
+    if (block.querySelector(".copy-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.innerText = "Copy";
+    btn.className = "copy-btn";
+
+    btn.onclick = () => {
+      navigator.clipboard.writeText(block.innerText);
+      btn.innerText = "Copied!";
+
+      setTimeout(() => {
+        btn.innerText = "Copy";
+      }, 1500);
+    };
+
+    block.prepend(btn);
+  });
+}
+
+// --- UI helpers ---
+
+function appendMessage(text, role = "assistant") {
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "user" : "assistant");
+  div.style.marginBottom = "12px";
+  // div.innerHTML = text.replace(/\n/g, "<br/>");
+  div.innerHTML = marked.parse(text);
+  chat.appendChild(div);
+  // Add Copy buttons to any code blocks inside this message
+  addCopyButtons(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function setSources(sources) {
+  const container = document.getElementById("sources");
+  container.innerHTML = "";
+
+  if (!sources || sources.length === 0) {
+    container.innerHTML = "<div>No source metadata available for this answer.</div>";
+    return;
+  }
+
+  sources.forEach((s, idx) => {
+    const div = document.createElement("div");
+    div.className = "source-item";
+    const meta = s.meta || {};
+    const distance = s.distance;
+    div.innerHTML = `
+      <div class="meta-label">Source #${idx + 1}</div>
+      <div>File: <code>${meta.source || "N/A"}</code></div>
+      <div>Chunk: ${meta.chunk != null ? meta.chunk : "N/A"}</div>
+      <div>Distance: ${distance != null ? distance.toFixed(4) : "N/A"}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function showThinking() {
+  appendMessage("🤖 Generating answer…", "assistant");
+}
+
+function removeLastAssistantLineIfThinking() {
+  const chat = document.getElementById("chat");
+  const msgs = chat.getElementsByClassName("assistant");
+  if (msgs.length === 0) return;
+  const last = msgs[msgs.length - 1];
+  if (last.textContent.includes("Generating answer")) {
+    chat.removeChild(last);
+  }
+}
+
+// --- Session save/load helpers (using localStorage) ---
+
+const STORAGE_KEY = "sas_studio_chat_history";
+
+function saveChat() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversation));
+    alert("Chat saved locally in this browser.");
+  } catch (e) {
+    console.error("Error saving chat:", e);
+    alert("Error saving chat. See console for details.");
+  }
+}
+
+function loadChat() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (!data) {
+      alert("No saved chat found.");
+      return;
+    }
+    conversation = JSON.parse(data);
+    // Re-render chat from conversation
+    const chat = document.getElementById("chat");
+    chat.innerHTML = "";
+    conversation.forEach(msg => {
+      appendMessage(msg.content, msg.role);
+    });
+  } catch (e) {
+    console.error("Error loading chat:", e);
+    alert("Error loading chat. See console for details.");
+  }
+}
+
+function clearChat() {
+  conversation = [];
+  document.getElementById("chat").innerHTML = "";
+  document.getElementById("sources").innerHTML = "";
+}
+
+// --- Main ask function ---
+
+async function handleAskClick() {
+
+  console.log("Ask button pressed"); 
+    const input = document.getElementById("query");
+  const q = input.value.trim();
+  if (!q) return;
+  body: JSON.stringify({
+    query: q,
+    k: 4,
+    history: conversation,
+    model: sessionConfig.model,
+    temperature: sessionConfig.temperature,
+    max_tokens: sessionConfig.max_tokens
+  })
+
+  if (!sessionConfig) {
+    alert("Please start a session first.");
+    return;
+  }
+
+  console.log("Using config:", sessionConfig);
+
+  // Prevent huge pasted test cases
+  if (q.length > 1500) {
+    appendMessage("⚠️ Query too long. Please shorten it or generate script step-by-step.", "assistant");
+    return;
+  }
+
+  // Append user message to chat and history
+  appendMessage(q, "user");
+  conversation.push({ role: "user", content: q });
+  input.value = "";
+
+  // Show thinking placeholder
+  showThinking();
+
+  try {
+    const controller = new AbortController();
+
+    // Increase timeout for LLM calls (2 minutes)
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 300000);
+
+    const response = await fetch("/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: q,
+        k: 4,
+        history: conversation.slice(-6) // send all prior turns
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    // const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (err) {
+      throw new Error("Backend returned invalid response (not JSON).");
+    }
+
+    removeLastAssistantLineIfThinking();
+
+    if (!response.ok) {
+      appendMessage("Error: " + (data.detail || "Unknown error"), "assistant");
+      return;
+    }
+
+    // Append assistant answer to chat and history
+    appendMessage(data.answer, "assistant");
+    conversation.push({ role: "assistant", content: data.answer });
+
+    // Update metadata panel with sources
+    setSources(data.sources);
+
+  } catch (e) {
+    console.error(e);
+    removeLastAssistantLineIfThinking();
+    appendMessage("Error: " + e.toString(), "assistant");
+  }
+}
+
+// --- Wire up events ---
+
+document.getElementById("ask-btn").addEventListener("click", handleAskClick);
+
+document.getElementById("query").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    // ENTER → send
+    e.preventDefault();
+    handleAskClick();
+  }
+  // SHIFT + ENTER → newline (default behavior)
+});
+
+document.getElementById("save-btn").addEventListener("click", saveChat);
+document.getElementById("load-btn").addEventListener("click", loadChat);
+document.getElementById("clear-btn").addEventListener("click", clearChat);
+
+document.getElementById("changeModelBtn").addEventListener("click", () => {
+
+  // clear current conversation
+  conversation = [];
+  document.getElementById("chat").innerHTML = "";
+  document.getElementById("sources").innerHTML = "";
+
+  // remove session config
+  sessionConfig = null;
+  localStorage.removeItem("chatSessionConfig");
+
+  // hide chat
+  document.getElementById("chatContainer").style.display = "none";
+
+  // show setup again
+  document.getElementById("setupPanel").style.display = "block";
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</body>
+</html>
